@@ -2,3 +2,5 @@ data/
 build/
 .gradle/
 media-db*
+app-*.log
+app.pid

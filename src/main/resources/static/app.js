@@ -1,0 +1,169 @@
+const state = {items: [], filter: 'all'};
+const gallery = document.querySelector('#gallery');
+const message = document.querySelector('#message');
+const fileInput = document.querySelector('#file');
+const dropzone = document.querySelector('#dropzone');
+const selectedFile = document.querySelector('#selected-file');
+const form = document.querySelector('#upload-form');
+const submitButton = document.querySelector('#submit-button');
+
+function showStatus(text, kind = 'info') {
+  message.textContent = text;
+  message.className = `message show ${kind}`;
+}
+
+function sizeLabel(bytes) {
+  return bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} КиБ` : `${(bytes / 1048576).toFixed(2)} МиБ`;
+}
+
+function updateSelected() {
+  const file = fileInput.files[0];
+  selectedFile.textContent = file ? `${file.name} · ${sizeLabel(file.size)}` : '';
+}
+
+function makeCard(item) {
+  const article = document.createElement('article');
+  article.className = 'media-card';
+  const cover = document.createElement('div');
+  cover.className = 'media-cover';
+  const img = document.createElement('img');
+  img.src = item.thumbnailUrl;
+  img.alt = `Миниатюра файла ${item.name}`;
+  img.loading = 'lazy';
+  const kind = document.createElement('span');
+  kind.className = 'kind-tag';
+  kind.textContent = item.kind === 'video' ? 'ВИДЕО' : 'ИЗОБРАЖЕНИЕ';
+  cover.append(img, kind);
+
+  const body = document.createElement('div');
+  body.className = 'media-body';
+  const name = document.createElement('strong');
+  name.className = 'media-name';
+  name.textContent = item.name;
+  name.title = item.name;
+  const meta = document.createElement('span');
+  meta.className = 'media-meta';
+  meta.textContent = `${item.width} × ${item.height} px · ${sizeLabel(item.bytes)}`;
+  const actions = document.createElement('div');
+  actions.className = 'media-actions';
+  const link = document.createElement('a');
+  link.className = 'preview-link';
+  link.href = item.previewUrl;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = 'Открыть превью ↗';
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'delete-button';
+  remove.setAttribute('aria-label', `Удалить ${item.name}`);
+  remove.title = 'Удалить файл';
+  remove.textContent = '×';
+  remove.addEventListener('click', async () => {
+    if (!confirm(`Удалить «${item.name}»?`)) return;
+    try {
+      const response = await fetch('/api/v1/media/' + encodeURIComponent(item.id), {method: 'DELETE'});
+      if (!response.ok) throw Error();
+      showStatus('Файл удалён', 'success');
+      await load();
+    } catch {
+      showStatus('Не удалось удалить файл', 'error');
+    }
+  });
+  actions.append(link, remove);
+  body.append(name, meta, actions);
+  article.append(cover, body);
+  return article;
+}
+
+function render() {
+  const images = state.items.filter(item => item.kind === 'image').length;
+  const videos = state.items.filter(item => item.kind === 'video').length;
+  document.querySelector('#count-all').textContent = state.items.length;
+  document.querySelector('#count-image').textContent = images;
+  document.querySelector('#count-video').textContent = videos;
+  const shown = state.filter === 'all' ? state.items : state.items.filter(item => item.kind === state.filter);
+  document.querySelector('#library-count').textContent = `Показано ${shown.length} из ${state.items.length}`;
+  gallery.replaceChildren(...shown.map(makeCard));
+  if (!shown.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    const title = document.createElement('strong');
+    title.textContent = state.items.length ? 'Нет файлов этого типа' : 'Файлов пока нет';
+    const hint = document.createElement('span');
+    hint.textContent = state.items.length ? 'Выберите другой фильтр.' : 'Загрузите изображение или видео, чтобы увидеть результат здесь.';
+    empty.append(title, hint);
+    gallery.append(empty);
+  }
+  document.querySelectorAll('.filter').forEach(button => {
+    const active = button.dataset.filter === state.filter;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+async function load() {
+  try {
+    const response = await fetch('/api/v1/media');
+    if (!response.ok) throw Error();
+    state.items = await response.json();
+    render();
+  } catch {
+    showStatus('Не удалось загрузить список файлов', 'error');
+  }
+}
+
+fileInput.addEventListener('change', updateSelected);
+['dragenter', 'dragover'].forEach(eventName => dropzone.addEventListener(eventName, event => {
+  event.preventDefault();
+  dropzone.classList.add('dragover');
+}));
+['dragleave', 'drop'].forEach(eventName => dropzone.addEventListener(eventName, event => {
+  event.preventDefault();
+  dropzone.classList.remove('dragover');
+}));
+dropzone.addEventListener('drop', event => {
+  if (event.dataTransfer.files.length) {
+    fileInput.files = event.dataTransfer.files;
+    updateSelected();
+  }
+});
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!fileInput.files.length) {
+    showStatus('Сначала выберите файл', 'error');
+    return;
+  }
+  submitButton.disabled = true;
+  submitButton.querySelector('span:last-child').textContent = 'Обрабатываем…';
+  showStatus('Проверяем файл и создаём варианты…');
+  try {
+    const response = await fetch('/api/v1/media', {method: 'POST', body: new FormData(form)});
+    const data = await response.json();
+    if (!response.ok) throw Error(data.detail || 'Ошибка обработки файла');
+    showStatus(data.deduplicated ? 'Этот файл уже обработан — показан существующий результат.' : 'Превью и миниатюра готовы.', 'success');
+    form.reset();
+    updateSelected();
+    await load();
+  } catch (error) {
+    showStatus(error.message, 'error');
+  } finally {
+    submitButton.disabled = false;
+    submitButton.querySelector('span:last-child').textContent = 'Создать превью';
+  }
+});
+
+document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
+  state.filter = button.dataset.filter;
+  render();
+}));
+
+fetch('/health').then(response => {
+  if (!response.ok) throw Error();
+  document.querySelector('#health span:last-child').textContent = 'Сервис работает';
+}).catch(() => {
+  const badge = document.querySelector('#health');
+  badge.classList.add('offline');
+  badge.querySelector('span:last-child').textContent = 'Нет соединения';
+});
+load();
