@@ -8,6 +8,7 @@ const form = document.querySelector('#upload-form');
 const submitButton = document.querySelector('#submit-button');
 
 function showStatus(text, kind = 'info') {
+  if (!message) return;
   message.textContent = text;
   message.className = `message show ${kind}`;
 }
@@ -17,6 +18,7 @@ function sizeLabel(bytes) {
 }
 
 function updateSelected() {
+  if (!fileInput || !selectedFile) return;
   const file = fileInput.files[0];
   selectedFile.textContent = file ? `${file.name} · ${sizeLabel(file.size)}` : '';
 }
@@ -78,11 +80,18 @@ function makeCard(item) {
 function render() {
   const images = state.items.filter(item => item.kind === 'image').length;
   const videos = state.items.filter(item => item.kind === 'video').length;
-  document.querySelector('#count-all').textContent = state.items.length;
-  document.querySelector('#count-image').textContent = images;
-  document.querySelector('#count-video').textContent = videos;
-  const shown = state.filter === 'all' ? state.items : state.items.filter(item => item.kind === state.filter);
-  document.querySelector('#library-count').textContent = `Показано ${shown.length} из ${state.items.length}`;
+  const allCount = document.querySelector('#count-all');
+  const imageCount = document.querySelector('#count-image');
+  const videoCount = document.querySelector('#count-video');
+  if (allCount) allCount.textContent = state.items.length;
+  if (imageCount) imageCount.textContent = images;
+  if (videoCount) videoCount.textContent = videos;
+  if (!gallery) return;
+  const filtered = state.filter === 'all' ? state.items : state.items.filter(item => item.kind === state.filter);
+  const limit = Number(gallery.dataset.limit) || filtered.length;
+  const shown = filtered.slice(0, limit);
+  const libraryCount = document.querySelector('#library-count');
+  if (libraryCount) libraryCount.textContent = `Показано ${shown.length} из ${state.items.length}`;
   gallery.replaceChildren(...shown.map(makeCard));
   if (!shown.length) {
     const empty = document.createElement('div');
@@ -112,23 +121,24 @@ async function load() {
   }
 }
 
-fileInput.addEventListener('change', updateSelected);
-['dragenter', 'dragover'].forEach(eventName => dropzone.addEventListener(eventName, event => {
-  event.preventDefault();
-  dropzone.classList.add('dragover');
-}));
-['dragleave', 'drop'].forEach(eventName => dropzone.addEventListener(eventName, event => {
-  event.preventDefault();
-  dropzone.classList.remove('dragover');
-}));
-dropzone.addEventListener('drop', event => {
-  if (event.dataTransfer.files.length) {
-    fileInput.files = event.dataTransfer.files;
-    updateSelected();
-  }
-});
+if (fileInput && dropzone && form) {
+  fileInput.addEventListener('change', updateSelected);
+  ['dragenter', 'dragover'].forEach(eventName => dropzone.addEventListener(eventName, event => {
+    event.preventDefault();
+    dropzone.classList.add('dragover');
+  }));
+  ['dragleave', 'drop'].forEach(eventName => dropzone.addEventListener(eventName, event => {
+    event.preventDefault();
+    dropzone.classList.remove('dragover');
+  }));
+  dropzone.addEventListener('drop', event => {
+    if (event.dataTransfer.files.length) {
+      fileInput.files = event.dataTransfer.files;
+      updateSelected();
+    }
+  });
 
-form.addEventListener('submit', async event => {
+  form.addEventListener('submit', async event => {
   event.preventDefault();
   if (!fileInput.files.length) {
     showStatus('Сначала выберите файл', 'error');
@@ -151,7 +161,8 @@ form.addEventListener('submit', async event => {
     submitButton.disabled = false;
     submitButton.querySelector('span:last-child').textContent = 'Создать превью';
   }
-});
+  });
+}
 
 document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
   state.filter = button.dataset.filter;
@@ -166,4 +177,15 @@ fetch('/health').then(response => {
   badge.classList.add('offline');
   badge.querySelector('span:last-child').textContent = 'Нет соединения';
 });
-load();
+const healthCheck = document.querySelector('#health-check');
+if (healthCheck) healthCheck.addEventListener('click', async () => {
+  try {
+    const response = await fetch('/health');
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    showStatus(`Сервер отвечает: ${data.status}`, 'success');
+  } catch {
+    showStatus('Сервер не отвечает', 'error');
+  }
+});
+if (gallery) load();

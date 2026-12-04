@@ -3,4 +3,5 @@ build/
 .gradle/
 media-db*
 app-*.log
+app.*.log
 app.pid
