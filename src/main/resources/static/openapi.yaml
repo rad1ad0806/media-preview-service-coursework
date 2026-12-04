@@ -1,0 +1,110 @@
+openapi: 3.0.3
+info:
+  title: Media Preview Service
+  version: 1.0.0
+  description: Генерация превью и миниатюр изображений и видео
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Проверка доступности
+      responses:
+        '200':
+          description: Сервис работает
+  /api/v1/media:
+    post:
+      summary: Загрузить медиафайл и создать варианты
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Новый или уже известный файл
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+        '413':
+          description: Превышен лимит загрузки
+        '415':
+          description: Неподдерживаемое расширение
+        '422':
+          description: Повреждённый или пустой файл
+    get:
+      summary: Список файлов
+      parameters:
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 100, default: 100}
+      responses:
+        '200':
+          description: Список файлов
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Media'}
+  /api/v1/media/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      summary: Метаданные файла
+      responses:
+        '200':
+          description: Файл найден
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Media'}
+        '404': {description: Файл не найден}
+    delete:
+      summary: Удалить файл и созданные варианты
+      responses:
+        '204': {description: Удалено}
+        '404': {description: Файл не найден}
+  /api/v1/media/{id}/{variant}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: string, format: uuid}
+      - in: path
+        name: variant
+        required: true
+        schema: {type: string, enum: [preview, thumbnail]}
+    get:
+      summary: Получить JPEG-вариант
+      responses:
+        '200':
+          description: Готовое изображение
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+        '404': {description: Файл или вариант не найден}
+components:
+  schemas:
+    Media:
+      type: object
+      required: [id, name, kind, bytes, width, height, createdAt, deduplicated, previewUrl, thumbnailUrl]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        kind: {type: string, enum: [image, video]}
+        bytes: {type: integer, format: int64}
+        width: {type: integer}
+        height: {type: integer}
+        createdAt: {type: string, format: date-time}
+        deduplicated: {type: boolean}
+        previewUrl: {type: string}
+        thumbnailUrl: {type: string}

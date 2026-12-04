@@ -70,6 +70,8 @@ class MediaApiTest {
     void rejectsSpoofedAndEmptyFiles() throws Exception {
         mvc.perform(multipart("/api/v1/media").file(file("false.png", "not an image".getBytes())))
                 .andExpect(status().isUnprocessableEntity());
+        mvc.perform(multipart("/api/v1/media").file(file("false.jpg", imageBytes(Color.RED))))
+                .andExpect(status().isUnprocessableEntity());
         mvc.perform(multipart("/api/v1/media").file(file("empty.png", new byte[0])))
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(multipart("/api/v1/media").file(file("note.txt", "hello".getBytes())))

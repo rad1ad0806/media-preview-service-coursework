@@ -7,9 +7,12 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -28,9 +31,21 @@ public class MediaProcessor {
         int dot = filename.lastIndexOf('.');
         String extension = dot < 0 ? "" : filename.substring(dot + 1).toLowerCase();
         if (IMAGES.contains(extension)) {
-            BufferedImage image = ImageIO.read(file.toFile());
-            if (image == null || (long) image.getWidth() * image.getHeight() > MAX_PIXELS) {
-                throw new MediaException("Недопустимое или слишком большое изображение", HttpStatus.UNPROCESSABLE_ENTITY);
+            try (ImageInputStream stream = ImageIO.createImageInputStream(file.toFile())) {
+                if (stream == null) throw new MediaException("Недопустимое изображение", HttpStatus.UNPROCESSABLE_ENTITY);
+                Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
+                if (!readers.hasNext()) throw new MediaException("Недопустимое изображение", HttpStatus.UNPROCESSABLE_ENTITY);
+                ImageReader reader = readers.next();
+                try {
+                    reader.setInput(stream);
+                    String expected = extension.equals("jpg") ? "jpeg" : extension;
+                    if (!reader.getFormatName().equalsIgnoreCase(expected)) {
+                        throw new MediaException("Содержимое изображения не соответствует расширению", HttpStatus.UNPROCESSABLE_ENTITY);
+                    }
+                    if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+                        throw new MediaException("Изображение превышает 40 мегапикселей", HttpStatus.UNPROCESSABLE_ENTITY);
+                    }
+                } finally { reader.dispose(); }
             }
             return new Type("image", extension);
         }

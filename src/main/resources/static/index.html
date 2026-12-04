@@ -33,10 +33,10 @@ const gallery=document.querySelector('#gallery'), message=document.querySelector
 function show(text,error=false){message.textContent=text;message.className=error?'error':''}
 function card(item){
   const article=document.createElement('article'),img=document.createElement('img'),body=document.createElement('div');
-  img.src=item.thumbnail_url;img.alt='Миниатюра '+item.name;
+  img.src=item.thumbnailUrl;img.alt='Миниатюра '+item.name;
   const name=document.createElement('strong');name.textContent=item.name;
   const meta=document.createElement('small');meta.textContent=`${item.kind==='video'?'Видео':'Изображение'} · ${item.width} × ${item.height} · ${(item.bytes/1048576).toFixed(2)} МиБ`;
-  const link=document.createElement('a');link.href=item.preview_url;link.target='_blank';link.rel='noopener';link.textContent='Открыть превью';
+  const link=document.createElement('a');link.href=item.previewUrl;link.target='_blank';link.rel='noopener';link.textContent='Открыть превью';
   const remove=document.createElement('button');remove.className='delete';remove.textContent='Удалить';
   remove.onclick=async()=>{if(!confirm('Удалить файл?'))return;const r=await fetch('/api/v1/media/'+item.id,{method:'DELETE'});if(r.ok){show('Файл удалён');load()}else show('Не удалось удалить файл',true)};
   body.append(name,meta,document.createElement('br'),link,document.createTextNode('  '),remove);article.append(img,body);return article;
