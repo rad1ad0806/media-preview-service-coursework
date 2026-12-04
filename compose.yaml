@@ -1,0 +1,12 @@
+services:
+  preview:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      MEDIA_DATA_DIR: /app/data
+      DB_URL: jdbc:h2:file:/app/data/media;DB_CLOSE_ON_EXIT=FALSE
+    volumes:
+      - preview-data:/app/data
+volumes:
+  preview-data:

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Media Preview Service</title>
+  <style>
+    :root{font:16px/1.5 system-ui,sans-serif;color:#14243b;background:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0}header{background:#152b4c;color:white;padding:2rem max(1rem,calc((100vw - 1060px)/2))}
+    header h1{margin:.1rem 0;font-size:2rem}header p{margin:0;color:#cbd8e8}
+    main{max-width:1060px;margin:2rem auto;padding:0 1rem}
+    form{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;background:white;padding:1.2rem;border:1px solid #d8e2ee;border-radius:12px}
+    button{border:0;border-radius:8px;background:#2563eb;color:#fff;padding:.7rem 1rem;cursor:pointer;font:inherit}
+    button.delete{background:#e8eef5;color:#304258;padding:.35rem .7rem}
+    #message{min-height:1.5rem;margin:1rem 0}.error{color:#b42318}
+    #gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1rem}
+    article{background:#fff;border:1px solid #d8e2ee;border-radius:12px;overflow:hidden}
+    article img{width:100%;height:180px;object-fit:contain;background:#e8eef5}
+    article div{padding:.8rem}article strong{display:block;overflow-wrap:anywhere}small{color:#617286}
+    a{color:#174cbe}footer{margin:2rem 0;color:#617286}
+  </style>
+</head>
+<body>
+<header><h1>Media Preview Service</h1><p>Превью и миниатюры изображений и видео</p></header>
+<main>
+  <form id="upload-form"><label for="file">Выберите медиафайл:</label><input id="file" name="file" type="file" accept="image/jpeg,image/png,image/gif,video/mp4,video/webm,video/quicktime" required><button>Создать превью</button></form>
+  <p id="message" role="status" aria-live="polite"></p>
+  <h2>Загруженные файлы</h2><section id="gallery" aria-label="Список медиафайлов"></section>
+  <footer>Лимит: 50 МиБ. API: <a href="/openapi.yaml">спецификация OpenAPI</a>.</footer>
+</main>
+<script>
+const gallery=document.querySelector('#gallery'), message=document.querySelector('#message');
+function show(text,error=false){message.textContent=text;message.className=error?'error':''}
+function card(item){
+  const article=document.createElement('article'),img=document.createElement('img'),body=document.createElement('div');
+  img.src=item.thumbnail_url;img.alt='Миниатюра '+item.name;
+  const name=document.createElement('strong');name.textContent=item.name;
+  const meta=document.createElement('small');meta.textContent=`${item.kind==='video'?'Видео':'Изображение'} · ${item.width} × ${item.height} · ${(item.bytes/1048576).toFixed(2)} МиБ`;
+  const link=document.createElement('a');link.href=item.preview_url;link.target='_blank';link.rel='noopener';link.textContent='Открыть превью';
+  const remove=document.createElement('button');remove.className='delete';remove.textContent='Удалить';
+  remove.onclick=async()=>{if(!confirm('Удалить файл?'))return;const r=await fetch('/api/v1/media/'+item.id,{method:'DELETE'});if(r.ok){show('Файл удалён');load()}else show('Не удалось удалить файл',true)};
+  body.append(name,meta,document.createElement('br'),link,document.createTextNode('  '),remove);article.append(img,body);return article;
+}
+async function load(){try{const r=await fetch('/api/v1/media');if(!r.ok)throw Error();const data=await r.json();gallery.replaceChildren(...data.map(card));if(!data.length)gallery.textContent='Файлов пока нет.'}catch{show('Не удалось загрузить список файлов',true)}}
+document.querySelector('#upload-form').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;show('Обрабатываем файл…');try{const r=await fetch('/api/v1/media',{method:'POST',body:new FormData(e.target)});const data=await r.json();if(!r.ok)throw Error(data.detail||'Ошибка загрузки');show(data.deduplicated?'Такой файл уже есть; показан существующий результат':'Превью готово');e.target.reset();load()}catch(err){show(err.message,true)}finally{button.disabled=false}};
+load();
+</script>
+</body>
+</html>
