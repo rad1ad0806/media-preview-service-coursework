@@ -21,6 +21,32 @@ function updateSelected() {
   if (!fileInput || !selectedFile) return;
   const file = fileInput.files[0];
   selectedFile.textContent = file ? `${file.name} · ${sizeLabel(file.size)}` : '';
+  if (file) {
+    const previousResult = document.querySelector('#result-panel');
+    if (previousResult) previousResult.hidden = true;
+  }
+}
+
+function showResult(item) {
+  const panel = document.querySelector('#result-panel');
+  if (!panel) return;
+  const subject = item.kind === 'video' ? 'Кадр видео' : 'Изображение';
+  document.querySelector('#result-file').textContent = `${subject}: ${item.name} · ${item.width} × ${item.height} px`;
+  for (const [variant, url, limit] of [
+    ['preview', item.previewUrl, 1024],
+    ['thumbnail', item.thumbnailUrl, 256]
+  ]) {
+    const img = document.querySelector(`#result-${variant}-image`);
+    const size = document.querySelector(`#result-${variant}-size`);
+    const link = document.querySelector(`#result-${variant}-link`);
+    size.textContent = `JPEG · до ${limit} × ${limit} px`;
+    img.onload = () => { size.textContent = `JPEG · ${img.naturalWidth} × ${img.naturalHeight} px`; };
+    img.onerror = () => { size.textContent = 'Не удалось открыть JPEG'; };
+    img.src = url;
+    link.href = url;
+  }
+  panel.hidden = false;
+  panel.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 
 function makeCard(item) {
@@ -152,8 +178,7 @@ if (fileInput && dropzone && form) {
     const data = await response.json();
     if (!response.ok) throw Error(data.detail || 'Ошибка обработки файла');
     showStatus(data.deduplicated ? 'Этот файл уже обработан — показан существующий результат.' : 'Превью и миниатюра готовы.', 'success');
-    form.reset();
-    updateSelected();
+    showResult(data);
     await load();
   } catch (error) {
     showStatus(error instanceof TypeError

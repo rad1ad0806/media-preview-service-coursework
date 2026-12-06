@@ -33,7 +33,7 @@ function overview() {
 function upload() {
   return `<p class='eyebrow'>Новый медиафайл</p>
     <h1 class='page-title'>Загрузка и обработка</h1>
-    <p class='page-subtitle'>Выберите изображение или видео. Результат появится в медиатеке после обработки.</p>
+    <p class='page-subtitle'>Выберите изображение или видео. Готовые превью появятся прямо на этой странице.</p>
     <div class='section-head'><div><span class='step'>01 / Загрузка</span><h2>Добавить медиафайл</h2><p>Один файл за раз. Повторная загрузка вернёт уже созданные варианты.</p></div></div>
     <form id='upload-form' class='upload-panel'>
       <label class='dropzone' id='dropzone' for='file'><span class='drop-inner'><span class='upload-icon' aria-hidden='true'>⇧</span><strong>Перетащите файл или <span class='choose'>выберите на устройстве</span></strong><small>JPEG, PNG, GIF, MP4, MOV, WebM · до 50 МиБ</small><span class='file-selected' id='selected-file' aria-live='polite'></span></span></label>
@@ -41,6 +41,13 @@ function upload() {
       <div class='upload-action'><div><strong>Автоматическая обработка</strong><p>Формат определяется по содержимому файла. Соотношение сторон сохраняется.</p></div><button class='primary-button' id='submit-button' type='submit'><span aria-hidden='true'>＋</span><span>Создать превью</span></button></div>
     </form>
     <p id='message' class='message' role='status' aria-live='polite'></p>
+    <section id='result-panel' class='result-panel' aria-labelledby='result-title' hidden>
+      <div class='result-heading'><div><span class='step'>Результат обработки</span><h2 id='result-title'>Готовые изображения</h2><p id='result-file'></p></div><a class='text-link' href='/library.html'>Открыть медиатеку →</a></div>
+      <div class='result-grid'>
+        <article class='result-variant'><div class='result-image'><img id='result-preview-image' alt='Созданное превью'></div><div class='result-detail'><div><strong>Превью</strong><span id='result-preview-size'>JPEG · до 1024 × 1024 px</span></div><a id='result-preview-link' href='#' target='_blank' rel='noopener'>Открыть превью ↗</a></div></article>
+        <article class='result-variant'><div class='result-image'><img id='result-thumbnail-image' alt='Созданная миниатюра'></div><div class='result-detail'><div><strong>Миниатюра</strong><span id='result-thumbnail-size'>JPEG · до 256 × 256 px</span></div><a id='result-thumbnail-link' href='#' target='_blank' rel='noopener'>Открыть миниатюру ↗</a></div></article>
+      </div>
+    </section>
     <div class='flow-grid'><div><span>01</span><strong>Проверка</strong><p>Формат, размер и содержимое файла</p></div><div><span>02</span><strong>Генерация</strong><p>Превью и миниатюра в формате JPEG</p></div><div><span>03</span><strong>Сохранение</strong><p>Файлы и метаданные в хранилище</p></div></div>
     ${recent('Последние загруженные файлы', 2)}`;
 }
