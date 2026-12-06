@@ -156,7 +156,9 @@ if (fileInput && dropzone && form) {
     updateSelected();
     await load();
   } catch (error) {
-    showStatus(error.message, 'error');
+    showStatus(error instanceof TypeError
+      ? 'Нет соединения с сервером. Запустите приложение и обновите страницу.'
+      : error.message, 'error');
   } finally {
     submitButton.disabled = false;
     submitButton.querySelector('span:last-child').textContent = 'Создать превью';
@@ -176,6 +178,7 @@ fetch('/health').then(response => {
   const badge = document.querySelector('#health');
   badge.classList.add('offline');
   badge.querySelector('span:last-child').textContent = 'Нет соединения';
+  if (form) showStatus('Сервер недоступен. Запустите приложение и обновите страницу.', 'error');
 });
 const healthCheck = document.querySelector('#health-check');
 if (healthCheck) healthCheck.addEventListener('click', async () => {
