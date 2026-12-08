@@ -14,7 +14,9 @@ function showStatus(text, kind = 'info') {
 }
 
 function sizeLabel(bytes) {
-  return bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} КиБ` : `${(bytes / 1048576).toFixed(2)} МиБ`;
+  if (bytes < 1000) return `${bytes} Б`;
+  if (bytes < 1000000) return `${(bytes / 1000).toFixed(1)} КБ`;
+  return `${(bytes / 1000000).toFixed(2)} МБ`;
 }
 
 function updateSelected() {

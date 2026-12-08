@@ -20,7 +20,7 @@ public class ErrorHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> tooLarge() {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
-                .body(Map.of("detail", "Файл превышает лимит 50 МиБ"));
+                .body(Map.of("detail", "Файл превышает лимит 50 МБ"));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

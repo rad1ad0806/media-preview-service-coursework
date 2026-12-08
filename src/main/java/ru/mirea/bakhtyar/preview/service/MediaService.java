@@ -32,7 +32,7 @@ public class MediaService {
 
     public MediaService(MediaRepository repository, MediaProcessor processor,
                         @Value("${media.data-dir:data}") String dataDir,
-                        @Value("${media.max-bytes:52428800}") long maxBytes) throws IOException {
+                        @Value("${media.max-bytes:50000000}") long maxBytes) throws IOException {
         this.repository = repository;
         this.processor = processor;
         Path root = Path.of(dataDir).toAbsolutePath().normalize();
@@ -57,7 +57,7 @@ public class MediaService {
                 int count;
                 while ((count = input.read(buffer)) != -1) {
                     total += count;
-                    if (total > maxBytes) throw new MediaException("Файл превышает лимит 50 МиБ", HttpStatus.CONTENT_TOO_LARGE);
+                    if (total > maxBytes) throw new MediaException("Файл превышает лимит 50 МБ", HttpStatus.CONTENT_TOO_LARGE);
                     digest.update(buffer, 0, count);
                     output.write(buffer, 0, count);
                 }

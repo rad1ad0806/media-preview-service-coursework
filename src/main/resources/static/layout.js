@@ -36,7 +36,7 @@ function upload() {
     <p class='page-subtitle'>Выберите изображение или видео. Готовые превью появятся прямо на этой странице.</p>
     <div class='section-head'><div><span class='step'>01 / Загрузка</span><h2>Добавить медиафайл</h2><p>Один файл за раз. Повторная загрузка вернёт уже созданные варианты.</p></div></div>
     <form id='upload-form' class='upload-panel'>
-      <label class='dropzone' id='dropzone' for='file'><span class='drop-inner'><span class='upload-icon' aria-hidden='true'>⇧</span><strong>Перетащите файл или <span class='choose'>выберите на устройстве</span></strong><small>JPEG, PNG, GIF, MP4, MOV, WebM · до 50 МиБ</small><span class='file-selected' id='selected-file' aria-live='polite'></span></span></label>
+      <label class='dropzone' id='dropzone' for='file'><span class='drop-inner'><span class='upload-icon' aria-hidden='true'>⇧</span><strong>Перетащите файл или <span class='choose'>выберите на устройстве</span></strong><small>JPEG, PNG, GIF, MP4, MOV, WebM · до 50 МБ</small><span class='file-selected' id='selected-file' aria-live='polite'></span></span></label>
       <input class='file-input' id='file' name='file' type='file' accept='.jpg,.jpeg,.png,.gif,.mp4,.mov,.webm,image/jpeg,image/png,image/gif,video/mp4,video/webm,video/quicktime'>
       <div class='upload-action'><div><strong>Автоматическая обработка</strong><p>Формат определяется по содержимому файла. Соотношение сторон сохраняется.</p></div><button class='primary-button' id='submit-button' type='submit'><span aria-hidden='true'>＋</span><span>Создать превью</span></button></div>
     </form>
